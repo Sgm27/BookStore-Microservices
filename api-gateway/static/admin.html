@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Trị — Nhà Sách Trực Tuyến</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <nav class="nav">
+        <a href="/static/index.html" class="nav-logo">Nhà Sách <span class="text-accent">Quản Trị</span></a>
+        <ul class="nav-links">
+            <li><a href="/static/catalog.html">Danh mục</a></li>
+            <li><a href="/static/cart.html">Giỏ hàng</a></li>
+            <li><a href="/static/order.html">Đơn hàng</a></li>
+            <li><a href="/static/reviews.html">Đánh giá</a></li>
+            <li><a href="/static/admin.html" class="active accent">Quản trị</a></li>
+        </ul>
+    </nav>
+
+    <div class="container">
+        <div id="alerts"></div>
+
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('staff', this)">Nhân viên</div>
+            <div class="tab" onclick="switchTab('books', this)">Sách</div>
+            <div class="tab" onclick="switchTab('approve', this)">Duyệt sách</div>
+        </div>
+
+        <!-- STAFF TAB -->
+        <div id="tab-staff" class="tab-content active">
+            <div class="flex-between mb-24">
+                <div class="section-label" style="margin-bottom:0;">Quản lý nhân viên</div>
+                <button onclick="showAddStaffModal()" class="btn btn-accent btn-small">+ Thêm nhân viên</button>
+            </div>
+            <div id="staff-container">
+                <div class="loading">Đang tải...</div>
+            </div>
+        </div>
+
+        <!-- BOOKS TAB -->
+        <div id="tab-books" class="tab-content">
+            <div class="section-label">Tất cả sách</div>
+            <div id="all-books-container">
+                <div class="loading">Đang tải...</div>
+            </div>
+        </div>
+
+        <!-- APPROVE TAB -->
+        <div id="tab-approve" class="tab-content">
+            <div class="section-label">Sách chờ duyệt</div>
+            <div id="approve-container">
+                <div class="loading">Đang tải...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Staff Modal -->
+    <div class="modal-overlay" id="staff-modal">
+        <div class="modal">
+            <div class="modal-title">Thêm Nhân Viên Mới</div>
+            <form id="add-staff-form">
+                <div class="form-group">
+                    <label>Họ và tên</label>
+                    <input type="text" id="staff-name" required placeholder="Nguyễn Văn A">
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="staff-email" required placeholder="email@bookstore.vn">
+                </div>
+                <div class="form-group">
+                    <label>Vai trò</label>
+                    <input type="text" id="staff-role" placeholder="Nhân viên, Thủ kho, Quản lý...">
+                </div>
+                <div style="display:flex; gap:12px;">
+                    <button type="submit" class="btn btn-primary">Thêm</button>
+                    <button type="button" onclick="hideAddStaffModal()" class="btn btn-outline">Hủy</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <footer class="footer">
+        Nhà Sách Trực Tuyến &copy; 2026 — Trang Quản Trị
+    </footer>
+
+    <script src="/static/js/api.js"></script>
+    <script>
+        function switchTab(tab, el) {
+            var tabs = document.querySelectorAll('.tab');
+            var contents = document.querySelectorAll('.tab-content');
+            for (var i = 0; i < tabs.length; i++) tabs[i].classList.remove('active');
+            for (var j = 0; j < contents.length; j++) contents[j].classList.remove('active');
+            el.classList.add('active');
+            document.getElementById('tab-' + tab).classList.add('active');
+
+            if (tab === 'staff') loadStaff();
+            if (tab === 'books') loadAllBooks();
+            if (tab === 'approve') loadApproveBooks();
+        }
+
+        // ===== STAFF =====
+        async function loadStaff() {
+            var container = document.getElementById('staff-container');
+            container.innerHTML = '<div class="loading">Đang tải...</div>';
+            try {
+                var staff = await apiCall('GET', 'managers/staff/');
+                if (!staff || staff.length === 0) {
+                    container.innerHTML = '<div class="empty-state"><div class="empty-state-text">Chưa có nhân viên</div></div>';
+                    return;
+                }
+                container.innerHTML = '<div class="table-wrapper"><table class="table"><thead><tr>' +
+                    '<th>ID</th><th>Tên</th><th>Email</th><th>Vai trò</th><th>Trạng thái</th><th>Thao tác</th>' +
+                    '</tr></thead><tbody>' +
+                    staff.map(function(s) {
+                        var statusHtml = s.is_active
+                            ? '<span style="color:#27ae60;">Hoạt động</span>'
+                            : '<span style="color:#e74c3c;">Đã xóa</span>';
+                        var actionHtml = s.is_active
+                            ? '<button onclick="deleteStaff(' + s.id + ')" class="btn btn-danger">Xóa</button>'
+                            : '—';
+                        return '<tr>' +
+                            '<td>#' + s.id + '</td>' +
+                            '<td>' + s.name + '</td>' +
+                            '<td class="text-muted">' + s.email + '</td>' +
+                            '<td>' + (s.role || '—') + '</td>' +
+                            '<td>' + statusHtml + '</td>' +
+                            '<td>' + actionHtml + '</td>' +
+                        '</tr>';
+                    }).join('') +
+                    '</tbody></table></div>';
+            } catch (err) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-text">Không thể tải danh sách nhân viên</div></div>';
+            }
+        }
+
+        function showAddStaffModal() {
+            document.getElementById('staff-modal').classList.add('active');
+        }
+
+        function hideAddStaffModal() {
+            document.getElementById('staff-modal').classList.remove('active');
+            document.getElementById('add-staff-form').reset();
+        }
+
+        document.getElementById('add-staff-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            var alerts = document.getElementById('alerts');
+            try {
+                await apiCall('POST', 'managers/staff/', {
+                    name: document.getElementById('staff-name').value,
+                    email: document.getElementById('staff-email').value,
+                    role: document.getElementById('staff-role').value,
+                });
+                hideAddStaffModal();
+                showAlert(alerts, 'Thêm nhân viên thành công!', 'success');
+                loadStaff();
+            } catch (err) {
+                var msg = err.data ? JSON.stringify(err.data) : 'Thêm nhân viên thất bại';
+                showAlert(alerts, msg, 'error');
+            }
+        });
+
+        async function deleteStaff(id) {
+            if (!confirm('Bạn có chắc muốn xóa nhân viên này?')) return;
+            try {
+                await apiCall('DELETE', 'managers/staff/' + id + '/');
+                showAlert(document.getElementById('alerts'), 'Đã xóa nhân viên', 'success');
+                loadStaff();
+            } catch (err) {
+                showAlert(document.getElementById('alerts'), 'Không thể xóa nhân viên', 'error');
+            }
+        }
+
+        // ===== BOOKS =====
+        async function loadAllBooks() {
+            var container = document.getElementById('all-books-container');
+            container.innerHTML = '<div class="loading">Đang tải...</div>';
+            try {
+                var books = await apiCall('GET', 'managers/books/');
+                if (!books || books.length === 0) {
+                    container.innerHTML = '<div class="empty-state"><div class="empty-state-text">Chưa có sách</div></div>';
+                    return;
+                }
+                container.innerHTML = '<div class="table-wrapper"><table class="table"><thead><tr>' +
+                    '<th>ID</th><th>Tên sách</th><th>Tác giả</th><th>Thể loại</th><th>Giá</th><th>Kho</th><th>Trạng thái</th><th>Thao tác</th>' +
+                    '</tr></thead><tbody>' +
+                    books.map(function(b) {
+                        var statusHtml = b.is_approved
+                            ? '<span style="color:#27ae60;">Đã duyệt</span>'
+                            : '<span style="color:#f39c12;">Chờ duyệt</span>';
+                        return '<tr>' +
+                            '<td>#' + b.id + '</td>' +
+                            '<td>' + b.title + '</td>' +
+                            '<td class="text-muted">' + b.author + '</td>' +
+                            '<td>' + (b.category || '—') + '</td>' +
+                            '<td>' + formatPrice(b.price) + '</td>' +
+                            '<td>' + b.stock + '</td>' +
+                            '<td>' + statusHtml + '</td>' +
+                            '<td><button onclick="deleteBook(' + b.id + ')" class="btn btn-danger">Xóa</button></td>' +
+                        '</tr>';
+                    }).join('') +
+                    '</tbody></table></div>';
+            } catch (err) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-text">Không thể tải danh sách sách</div></div>';
+            }
+        }
+
+        async function deleteBook(id) {
+            if (!confirm('Bạn có chắc muốn xóa sách này?')) return;
+            try {
+                await apiCall('DELETE', 'managers/books/' + id + '/');
+                showAlert(document.getElementById('alerts'), 'Đã xóa sách', 'success');
+                loadAllBooks();
+                loadApproveBooks();
+            } catch (err) {
+                showAlert(document.getElementById('alerts'), 'Không thể xóa sách', 'error');
+            }
+        }
+
+        // ===== APPROVE =====
+        async function loadApproveBooks() {
+            var container = document.getElementById('approve-container');
+            container.innerHTML = '<div class="loading">Đang tải...</div>';
+            try {
+                var books = await apiCall('GET', 'managers/books/');
+                var unapproved = (books || []).filter(function(b) { return !b.is_approved; });
+                if (unapproved.length === 0) {
+                    container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">✅</div><div class="empty-state-text">Tất cả sách đã được duyệt</div></div>';
+                    return;
+                }
+                container.innerHTML = '<div class="table-wrapper"><table class="table"><thead><tr>' +
+                    '<th>ID</th><th>Tên sách</th><th>Tác giả</th><th>Thể loại</th><th>Giá</th><th>Thao tác</th>' +
+                    '</tr></thead><tbody>' +
+                    unapproved.map(function(b) {
+                        return '<tr>' +
+                            '<td>#' + b.id + '</td>' +
+                            '<td>' + b.title + '</td>' +
+                            '<td class="text-muted">' + b.author + '</td>' +
+                            '<td>' + (b.category || '—') + '</td>' +
+                            '<td>' + formatPrice(b.price) + '</td>' +
+                            '<td>' +
+                                '<button onclick="approveBook(' + b.id + ')" class="btn btn-small btn-primary">Duyệt</button>' +
+                                '<button onclick="deleteBook(' + b.id + ')" class="btn btn-danger" style="margin-left:8px;">Xóa</button>' +
+                            '</td>' +
+                        '</tr>';
+                    }).join('') +
+                    '</tbody></table></div>';
+            } catch (err) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-text">Không thể tải danh sách</div></div>';
+            }
+        }
+
+        async function approveBook(id) {
+            try {
+                await apiCall('PUT', 'managers/books/' + id + '/approve/');
+                showAlert(document.getElementById('alerts'), 'Đã duyệt sách!', 'success');
+                loadApproveBooks();
+            } catch (err) {
+                showAlert(document.getElementById('alerts'), 'Không thể duyệt sách', 'error');
+            }
+        }
+
+        // Load initial tab
+        loadStaff();
+    </script>
+</body>
+</html>

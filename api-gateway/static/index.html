@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nhà Sách Trực Tuyến</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <nav class="nav">
+        <a href="/static/index.html" class="nav-logo">Nhà Sách <i>Trực Tuyến</i></a>
+        <ul class="nav-links">
+            <li><a href="/static/catalog.html">Danh mục</a></li>
+            <li><a href="/static/cart.html">Giỏ hàng</a></li>
+            <li><a href="/static/order.html">Đơn hàng</a></li>
+            <li><a href="/static/reviews.html">Đánh giá</a></li>
+            <li><a href="/static/admin.html" class="accent">Quản trị</a></li>
+        </ul>
+    </nav>
+
+    <section class="hero">
+        <div class="hero-label">Chào mừng đến với</div>
+        <div class="hero-title">Nhà Sách</div>
+        <div class="hero-title-italic">Trực Tuyến</div>
+        <div class="hero-divider"></div>
+        <div class="hero-desc">
+            Điểm đến lý tưởng để khám phá, mua sắm và đánh giá những cuốn sách hay nhất.
+        </div>
+        <div class="hero-actions">
+            <a href="/static/catalog.html" class="btn btn-primary">Duyệt Sách</a>
+            <a href="/static/admin.html" class="btn btn-outline">Quản Trị</a>
+        </div>
+    </section>
+
+    <div class="container">
+        <div class="section-label">Truy cập nhanh</div>
+        <div class="quick-cards">
+            <a href="/static/catalog.html" class="quick-card">
+                <div class="quick-card-icon">📚</div>
+                <div class="quick-card-title">Danh Mục Sách</div>
+                <div class="quick-card-desc">Duyệt và tìm kiếm</div>
+            </a>
+            <a href="/static/cart.html" class="quick-card">
+                <div class="quick-card-icon">🛒</div>
+                <div class="quick-card-title">Giỏ Hàng</div>
+                <div class="quick-card-desc">Quản lý giỏ hàng</div>
+            </a>
+            <a href="/static/order.html" class="quick-card">
+                <div class="quick-card-icon">📦</div>
+                <div class="quick-card-title">Đơn Hàng</div>
+                <div class="quick-card-desc">Đặt hàng & theo dõi</div>
+            </a>
+            <a href="/static/reviews.html" class="quick-card">
+                <div class="quick-card-icon">⭐</div>
+                <div class="quick-card-title">Đánh Giá</div>
+                <div class="quick-card-desc">Nhận xét & chấm điểm</div>
+            </a>
+        </div>
+    </div>
+
+    <div id="customer-bar" class="container" style="text-align:center; padding-top:24px;">
+        <div id="logged-in" class="hidden">
+            <span class="text-muted">Xin chào, </span>
+            <strong id="customer-name-display"></strong>
+            <span class="text-muted"> (ID: <span id="customer-id-display"></span>)</span>
+            <button onclick="logout()" class="btn btn-small btn-danger" style="margin-left:12px;">Đăng xuất</button>
+        </div>
+        <div id="logged-out">
+            <a href="/static/register.html" class="btn btn-small btn-accent">Đăng ký / Đăng nhập</a>
+        </div>
+    </div>
+
+    <footer class="footer">
+        Nhà Sách Trực Tuyến &copy; 2026 — Microservices BookStore
+    </footer>
+
+    <script src="/static/js/api.js"></script>
+    <script>
+        const customerId = getCustomerId();
+        if (customerId) {
+            document.getElementById('logged-in').classList.remove('hidden');
+            document.getElementById('logged-out').classList.add('hidden');
+            document.getElementById('customer-id-display').textContent = customerId;
+            document.getElementById('customer-name-display').textContent = getCustomerName();
+        }
+
+        function logout() {
+            localStorage.removeItem('customer_id');
+            localStorage.removeItem('customer_name');
+            location.reload();
+        }
+    </script>
+</body>
+</html>

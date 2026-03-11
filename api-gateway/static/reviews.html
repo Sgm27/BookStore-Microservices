@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đánh Giá — Nhà Sách Trực Tuyến</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <nav class="nav">
+        <a href="/static/index.html" class="nav-logo">Nhà Sách <i>Trực Tuyến</i></a>
+        <ul class="nav-links">
+            <li><a href="/static/catalog.html">Danh mục</a></li>
+            <li><a href="/static/cart.html">Giỏ hàng</a></li>
+            <li><a href="/static/order.html">Đơn hàng</a></li>
+            <li><a href="/static/reviews.html" class="active">Đánh giá</a></li>
+            <li><a href="/static/admin.html" class="accent">Quản trị</a></li>
+        </ul>
+    </nav>
+
+    <div class="container">
+        <div id="alerts"></div>
+
+        <div class="section-label">Viết đánh giá</div>
+        <div class="section-title">Đánh Giá Sách</div>
+
+        <form id="review-form" style="max-width:500px; margin-bottom:48px;">
+            <div class="form-group">
+                <label>Chọn sách</label>
+                <select id="review-book">
+                    <option value="">-- Chọn sách để đánh giá --</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Đánh giá</label>
+                <div class="stars" id="star-rating">
+                    <span class="star" data-value="1" onclick="setRating(1)">★</span>
+                    <span class="star" data-value="2" onclick="setRating(2)">★</span>
+                    <span class="star" data-value="3" onclick="setRating(3)">★</span>
+                    <span class="star" data-value="4" onclick="setRating(4)">★</span>
+                    <span class="star" data-value="5" onclick="setRating(5)">★</span>
+                </div>
+                <input type="hidden" id="review-rating" value="0">
+            </div>
+            <div class="form-group">
+                <label>Nhận xét</label>
+                <textarea id="review-comment" placeholder="Viết nhận xét của bạn về cuốn sách..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Gửi Đánh Giá</button>
+        </form>
+
+        <div class="section-label">Gợi ý cho bạn</div>
+        <div class="section-title">Sách Gợi Ý</div>
+        <div id="recommendations-container" class="mb-24">
+            <div class="loading">Đang tải gợi ý...</div>
+        </div>
+
+        <div class="section-label">Đánh giá gần đây</div>
+        <div class="section-title">Tất Cả Đánh Giá</div>
+        <div id="reviews-container">
+            <div class="loading">Đang tải đánh giá...</div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        Nhà Sách Trực Tuyến &copy; 2026
+    </footer>
+
+    <script src="/static/js/api.js"></script>
+    <script>
+        var currentRating = 0;
+
+        function setRating(value) {
+            currentRating = value;
+            document.getElementById('review-rating').value = value;
+            var stars = document.querySelectorAll('#star-rating .star');
+            for (var i = 0; i < stars.length; i++) {
+                if (parseInt(stars[i].dataset.value) <= value) {
+                    stars[i].classList.add('filled');
+                } else {
+                    stars[i].classList.remove('filled');
+                }
+            }
+        }
+
+        function renderStars(rating) {
+            var filled = '';
+            var empty = '';
+            for (var i = 0; i < rating; i++) filled += '★';
+            for (var j = rating; j < 5; j++) empty += '☆';
+            return filled + empty;
+        }
+
+        async function loadBookOptions() {
+            try {
+                var books = await apiCall('GET', 'catalog/');
+                var select = document.getElementById('review-book');
+                books.forEach(function(book) {
+                    var opt = document.createElement('option');
+                    opt.value = book.id;
+                    opt.textContent = book.title + ' — ' + book.author;
+                    select.appendChild(opt);
+                });
+            } catch (err) {
+                console.error('Cannot load books:', err);
+            }
+        }
+
+        async function loadReviews() {
+            var container = document.getElementById('reviews-container');
+            try {
+                var reviews = await apiCall('GET', 'reviews/');
+                if (!reviews || reviews.length === 0) {
+                    container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">⭐</div><div class="empty-state-text">Chưa có đánh giá nào</div></div>';
+                    return;
+                }
+                container.innerHTML = reviews.map(function(review) {
+                    return '<div class="review-card">' +
+                        '<div class="review-header">' +
+                            '<div class="review-book">Sách #' + review.book_id + ' — Khách hàng #' + review.customer_id + '</div>' +
+                            '<div class="review-stars">' + renderStars(review.rating) + '</div>' +
+                        '</div>' +
+                        '<div class="review-comment">' + (review.comment || 'Không có nhận xét') + '</div>' +
+                    '</div>';
+                }).join('');
+            } catch (err) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">⭐</div><div class="empty-state-text">Không thể tải đánh giá</div></div>';
+            }
+        }
+
+        async function loadRecommendations() {
+            var container = document.getElementById('recommendations-container');
+            var customerId = getCustomerId();
+            if (!customerId) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-text">Đăng nhập để xem gợi ý sách</div></div>';
+                return;
+            }
+            try {
+                var data = await apiCall('GET', 'recommendations/' + customerId + '/');
+                var books = data.recommendations || data || [];
+                if (!books || books.length === 0) {
+                    container.innerHTML = '<div class="empty-state"><div class="empty-state-text">Hãy đánh giá sách để nhận gợi ý phù hợp</div></div>';
+                    return;
+                }
+                container.innerHTML = '<div class="card-grid">' + books.map(function(book) {
+                    return '<div class="card">' +
+                        '<div class="card-category">' + (book.category || 'Chung') + '</div>' +
+                        '<div class="card-title">' + book.title + '</div>' +
+                        '<div class="card-subtitle">' + book.author + '</div>' +
+                        '<div class="card-footer">' +
+                            '<div class="card-price">' + formatPrice(book.price) + '</div>' +
+                        '</div>' +
+                    '</div>';
+                }).join('') + '</div>';
+            } catch (err) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-text">Không thể tải gợi ý</div></div>';
+            }
+        }
+
+        document.getElementById('review-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            var customerId = requireCustomer();
+            if (!customerId) return;
+
+            var alerts = document.getElementById('alerts');
+            var bookId = document.getElementById('review-book').value;
+            var rating = parseInt(document.getElementById('review-rating').value);
+            var comment = document.getElementById('review-comment').value;
+
+            if (!bookId) {
+                showAlert(alerts, 'Vui lòng chọn sách', 'error');
+                return;
+            }
+            if (rating < 1) {
+                showAlert(alerts, 'Vui lòng chọn số sao', 'error');
+                return;
+            }
+
+            try {
+                await apiCall('POST', 'reviews/', {
+                    customer_id: parseInt(customerId),
+                    book_id: parseInt(bookId),
+                    rating: rating,
+                    comment: comment,
+                });
+                showAlert(alerts, 'Đánh giá thành công!', 'success');
+                document.getElementById('review-form').reset();
+                setRating(0);
+                loadReviews();
+                loadRecommendations();
+            } catch (err) {
+                var msg = (err.data && err.data.error) ? err.data.error :
+                          (err.data && err.data.non_field_errors) ? err.data.non_field_errors[0] :
+                          'Gửi đánh giá thất bại';
+                showAlert(alerts, msg, 'error');
+            }
+        });
+
+        loadBookOptions();
+        loadReviews();
+        loadRecommendations();
+    </script>
+</body>
+</html>

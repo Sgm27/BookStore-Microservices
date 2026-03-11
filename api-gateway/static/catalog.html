@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Danh Mục Sách — Nhà Sách Trực Tuyến</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <nav class="nav">
+        <a href="/static/index.html" class="nav-logo">Nhà Sách <i>Trực Tuyến</i></a>
+        <ul class="nav-links">
+            <li><a href="/static/catalog.html" class="active">Danh mục</a></li>
+            <li><a href="/static/cart.html">Giỏ hàng</a></li>
+            <li><a href="/static/order.html">Đơn hàng</a></li>
+            <li><a href="/static/reviews.html">Đánh giá</a></li>
+            <li><a href="/static/admin.html" class="accent">Quản trị</a></li>
+        </ul>
+    </nav>
+
+    <div class="container">
+        <div id="alerts"></div>
+
+        <div style="margin-bottom: 24px;">
+            <form id="search-form" class="form-inline">
+                <input type="text" id="search-input" placeholder="Tìm kiếm theo tên sách, tác giả, thể loại...">
+                <button type="submit" class="btn btn-primary">Tìm Kiếm</button>
+                <button type="button" onclick="loadBooks()" class="btn btn-outline">Tất Cả</button>
+            </form>
+        </div>
+
+        <div class="section-label">Sách đã duyệt</div>
+
+        <div id="books-container">
+            <div class="loading">Đang tải sách...</div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        Nhà Sách Trực Tuyến &copy; 2026
+    </footer>
+
+    <script src="/static/js/api.js"></script>
+    <script>
+        async function loadBooks() {
+            const container = document.getElementById('books-container');
+            container.innerHTML = '<div class="loading">Đang tải sách...</div>';
+            try {
+                const books = await apiCall('GET', 'catalog/');
+                renderBooks(books);
+            } catch (err) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📚</div><div class="empty-state-text">Không thể tải danh sách sách</div></div>';
+            }
+        }
+
+        async function searchBooks(query) {
+            const container = document.getElementById('books-container');
+            container.innerHTML = '<div class="loading">Đang tìm kiếm...</div>';
+            try {
+                const books = await apiCall('GET', 'catalog/search/?q=' + encodeURIComponent(query));
+                renderBooks(books);
+            } catch (err) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">🔍</div><div class="empty-state-text">Không tìm thấy kết quả</div></div>';
+            }
+        }
+
+        function renderBooks(books) {
+            const container = document.getElementById('books-container');
+            if (!books || books.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📚</div><div class="empty-state-text">Chưa có sách nào</div></div>';
+                return;
+            }
+            container.innerHTML = '<div class="card-grid">' + books.map(function(book) {
+                return '<div class="card">' +
+                    '<div class="card-category">' + (book.category || 'Chung') + '</div>' +
+                    '<div class="card-title">' + book.title + '</div>' +
+                    '<div class="card-subtitle">' + book.author + '</div>' +
+                    '<div class="card-meta">Còn lại: ' + book.stock + ' cuốn</div>' +
+                    (book.description ? '<p class="text-muted" style="font-size:13px;margin-bottom:12px;">' + book.description + '</p>' : '') +
+                    '<div class="card-footer">' +
+                        '<div class="card-price">' + formatPrice(book.price) + '</div>' +
+                        '<button onclick="addToCart(' + book.id + ')" class="btn btn-small btn-primary">Thêm vào giỏ</button>' +
+                    '</div>' +
+                '</div>';
+            }).join('') + '</div>';
+        }
+
+        async function addToCart(bookId) {
+            var alerts = document.getElementById('alerts');
+            var customerId = getCustomerId();
+            if (!customerId) {
+                showAlert(alerts, 'Vui lòng đăng nhập trước khi thêm sách vào giỏ hàng', 'error');
+                return;
+            }
+            try {
+                await apiCall('POST', 'carts/' + customerId + '/items/', {
+                    book_id: bookId,
+                    quantity: 1
+                });
+                showAlert(alerts, 'Đã thêm vào giỏ hàng!', 'success');
+            } catch (err) {
+                var msg = (err.data && err.data.error) ? err.data.error : 'Không thể thêm vào giỏ hàng';
+                showAlert(alerts, msg, 'error');
+            }
+        }
+
+        document.getElementById('search-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            var query = document.getElementById('search-input').value.trim();
+            if (query) {
+                searchBooks(query);
+            } else {
+                loadBooks();
+            }
+        });
+
+        loadBooks();
+    </script>
+</body>
+</html>
